@@ -6,7 +6,7 @@ import machine
 # USB HID Keycode Lookup Dictionary
 # Format: "key": (modifier, keycode)
 # NEED TO CLEAN UP; kind of cleaned it up? it's better at least
-# these mappings are ai generated because i don't feel like doing them by hand but it seems right
+# these mappings are ai generated because i don't feel like doing them by hand but they seem right
 keyMap = {
     # Letters (lowercase)
     'a': (0x00, 0x04), 'b': (0x00, 0x05), 'c': (0x00, 0x06), 'd': (0x00, 0x07),
@@ -59,7 +59,7 @@ keyMap = {
     'DELETE': (0x00, 0x4C), 'INSERT': (0x00, 0x49),
 }
 
-# Extended HID Key Map
+# Modifiers-only Key Map
 modifierKeyMap = {
     # Modifiers (stored as standalone constants for easy bitwise math)
     'LCTRL': 0x01, 'LSHIFT': 0x02, 'LALT': 0x04, 'LGUI': 0x08,
@@ -75,7 +75,7 @@ class USBKeyboard:
     def sendKey(self, modifier, keycode):
         # 8-byte report structure:
         # [Modifiers, Reserved, Key1, Key2, Key3, Key4, Key5, Key6]
-        # currently uses 1 key at a time, may bundle for better speed later
+        # currently uses 1 key at a time, may bundle for later once 1 key works
         report = bytes([modifier, 0x00, keycode, 0x00, 0x00, 0x00, 0x00, 0x00])
         usys.stdout.buffer.write(report)
         usys.stdout.buffer.flush()
@@ -85,20 +85,43 @@ class USBKeyboard:
         usys.stdout.buffer.write(releaseReport)
         usys.stdout.buffer.flush()
 
+    # takes a regular string and converts it to individual keyboard inputs
     def sendString(self, string):
-        for letter in string:
-            if letter in keyMap:
-                modifier, keycode = keyMap[letter]
-                self.sendKey(modifier, keycode)
+        for char in string:
+            if char in keyMap:
+                stringMod, keycode = keyMap[char]
+                self.sendKey(stringMod, keycode)
+            else:
+                print("'" + char + "' key not found.")
+                return
+
+    # accepts an array of strings for each mod's key in modifierKeyMap
+    def sendShortcut(self, modifierKeys, extraKey):
+        totalModifiers = 0x00
+        for shortcutMod in modifierKeys:
+            if shortcutMod in modifierKeyMap:
+                totalModifiers |= modifierKeyMap[shortcutMod]
+            else:
+                print("'" + shortcutMod + "' key not found.")
+                return
+        if extraKey in keyMap:
+            self.sendKey(totalModifiers, keyMap[extraKey])
+        else:
+            print("'" + shortcutMod + "' key not found.")
+            return
+
+
+
+
 
 class USBMouse:
     def move(self, x, y, buttons=0):
         # moves the mouse by relative (x, y) coordinates (-127 to 127)
         # 3-byte Mouse HID report structure: [Buttons, Delta X, Delta Y]
         # ensure values stay in signed byte limits (-128 to 127)
-        x_byte = x & 0xFF
-        y_byte = y & 0xFF
-        report = bytes([buttons, x_byte, y_byte])
+        xByte = x & 0xFF
+        yByte = y & 0xFF
+        report = bytes([buttons, xByte, yByte])
         
         usys.stdout.buffer.write(report)
         usys.stdout.buffer.flush()
