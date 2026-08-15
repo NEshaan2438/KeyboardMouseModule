@@ -1,7 +1,6 @@
 # configs for 
 
 import usys
-import machine
 
 # USB HID Keycode Lookup Dictionary
 # Format: "key": (modifier, keycode)
@@ -107,12 +106,8 @@ class USBKeyboard:
         if extraKey in keyMap:
             self.sendKey(totalModifiers, keyMap[extraKey])
         else:
-            print("'" + shortcutMod + "' key not found.")
+            print("'" + extraKey + "' key not found.")
             return
-
-
-
-
 
 class USBMouse:
     def move(self, x, y, buttons=0):
